@@ -1,4 +1,6 @@
-<!-- Project documentation exported from the shared knowledge store. -->
+<!-- PROJECT-KNOWLEDGE managed; do not edit this export -->
+> Maintained in ProjectKnowledge: `projects/cfw-guide/documents/README.md`. This is a generated portable read-only export. Update the central source with `project-knowledge put`; use `project-knowledge publish` to refresh exports. Relative links and code paths below refer to this original project location.
+
 # CFW Guide
 
 An unofficial iPhone, iPad and installable web reader for the CFW Guide and AppleDB datasets. Includes searchable guides, exact device/build matching, bookmarks and an offline library.
