@@ -2,10 +2,35 @@ import SwiftUI
 
 struct MoreView: View {
     @EnvironmentObject private var store: ContentStore
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("cfw.textScale") private var textScale = 1.0
     @State private var confirmReset = false
 
     var body: some View {
+        Group {
+            if horizontalSizeClass == .regular, !dynamicTypeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        settings(showAboutLink: false).frame(minWidth: 300)
+                        Divider()
+                        AboutView().frame(minWidth: 260, idealWidth: 360, maxWidth: 440)
+                    }
+                    settings(showAboutLink: true)
+                }
+            } else {
+                settings(showAboutLink: true)
+            }
+        }
+        .navigationTitle("More")
+        .confirmationDialog("Restore the bundled copy?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Restore", role: .destructive) { store.resetToBundled() }
+        } message: {
+            Text("This removes refreshed pages and data. Bookmarks are kept.")
+        }
+    }
+
+    private func settings(showAboutLink: Bool) -> some View {
         List {
             Section {
                 LabeledContent("Saved copy from", value: store.lastUpdatedText)
@@ -56,16 +81,14 @@ struct MoreView: View {
             }
 
             Section {
-                NavigationLink { AboutView() } label: { Label("About and licenses", systemImage: "info.circle") }
+                if showAboutLink {
+                    NavigationLink { AboutView() } label: { Label("About and licenses", systemImage: "info.circle") }
+                } else {
+                    Label("About and licenses on the right", systemImage: "info.circle")
+                }
             } footer: {
                 Text("CFW Guide is an unofficial reader for ios.cfw.guide. It isn't affiliated with Apple or the guide's authors. Jailbreaking is at your own risk.")
             }
-        }
-        .navigationTitle("More")
-        .confirmationDialog("Restore the bundled copy?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Restore", role: .destructive) { store.resetToBundled() }
-        } message: {
-            Text("This removes refreshed pages and data. Bookmarks are kept.")
         }
     }
 }
