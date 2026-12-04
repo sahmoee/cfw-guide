@@ -186,6 +186,13 @@ struct ReaderView: View {
 
 struct BookmarksView: View {
     @EnvironmentObject private var store: ContentStore
+    @State private var showImport = false
+    @State private var showExport = false
+    @State private var exportBackup: BookmarkBackup?
+    @State private var incomingBackup: BookmarkBackup?
+    @State private var showRestore = false
+    @State private var showBackupError = false
+    @State private var backupError = ""
 
     var body: some View {
         List {
@@ -210,8 +217,51 @@ struct BookmarksView: View {
                     if !store.recents.isEmpty { Button("Clear") { store.clearRecents() }.font(.caption) }
                 }
             }
+            Section {
+                Button("Export bookmarks to Files", systemImage: "square.and.arrow.up") {
+                    exportBackup = BookmarkBackup(bookmarks: store.bookmarks)
+                    showExport = true
+                }
+                Button("Restore bookmarks from Files", systemImage: "square.and.arrow.down") {
+                    showImport = true
+                }
+            } header: {
+                Text("Backup")
+            } footer: {
+                Text("Choose iCloud Drive or another location in Files. Reading history is not included.")
+            }
         }
         .toolbar { EditButton() }
         .navigationTitle("Saved")
+        .fileImporter(isPresented: $showImport, allowedContentTypes: [.json]) { result in
+            do {
+                incomingBackup = try BookmarkBackup(url: result.get())
+                showRestore = true
+            } catch {
+                backupError = "This file could not be opened as a CFW Guide bookmark backup."
+                showBackupError = true
+            }
+        }
+        .fileExporter(isPresented: $showExport, document: exportBackup,
+                      contentType: .json, defaultFilename: "CFW Guide Bookmarks") { result in
+            if case .failure = result {
+                backupError = "Your bookmark backup could not be saved."
+                showBackupError = true
+            }
+        }
+        .confirmationDialog("Replace your bookmarks?", isPresented: $showRestore, titleVisibility: .visible) {
+            Button("Replace bookmarks", role: .destructive) {
+                guard let incomingBackup else { return }
+                var seen = Set<String>()
+                store.bookmarks = incomingBackup.bookmarks.map(ContentStore.normalize).filter { seen.insert($0).inserted }
+                self.incomingBackup = nil
+            }
+            Button("Cancel", role: .cancel) { incomingBackup = nil }
+        } message: {
+            Text("This replaces your saved bookmarks with the backup. Your reading history stays on this device.")
+        }
+        .alert("Bookmark backup", isPresented: $showBackupError) {
+            Button("OK", role: .cancel) { }
+        } message: { Text(backupError) }
     }
 }
